@@ -1,0 +1,516 @@
+import MaxPlus as mxp
+from PySide2 import QtCore
+from PySide2 import QtGui
+from PySide2 import QtWidgets
+import shiboken2
+from pymxs import runtime as rt
+from functools import partial
+import random
+import fnmatch
+from datetime import datetime
+import re
+import os
+
+#~ cloth_mats = set(['K2401', 'K2402', 'K2403', 'K2404', 'K2405'])
+leg_mats = set(['Black', 'LegWood', 'Chrome'])
+cameras = set(['front', 'side', 'back'])
+prod_fam_count = {}
+active_model = {}
+active_fam = ""
+wildcard_override = ""
+noRender = False
+wildcard_override_reverse = False
+
+clothMaterials = {}
+clothMaterials['Adamson'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Kentash134', 'Kentash312', 'Kentash403', 'Kentash405', 'Kentash509', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Youtoo91', 'Youtoo977', 'Youtoo154', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Newman'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Kentash134', 'Kentash312', 'Kentash403', 'Kentash405', 'Kentash509', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Youtoo91', 'Youtoo977', 'Youtoo154', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Naomi'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Kentash134', 'Kentash312', 'Kentash403', 'Kentash405', 'Kentash509', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Youtoo91', 'Youtoo977', 'Youtoo154', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Meta'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Kentash134', 'Kentash312', 'Kentash403', 'Kentash405', 'Kentash509', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Youtoo91', 'Youtoo977', 'Youtoo154', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Mac'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Kalahari901', 'Kalahari106', 'Kalahari604', 'Kalahari201', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Abbott'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Kentash134', 'Kentash312', 'Kentash403', 'Kentash405', 'Kentash509', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Brunei5', 'Brunei29', 'Brunei33', 'Brunei40'])
+clothMaterials['Linja'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Brunei5', 'Brunei29', 'Brunei33', 'Brunei40'])
+clothMaterials['Laguuna'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516', 'Youtoo91', 'Youtoo977', 'Youtoo154', 'Kentash134', 'Kentash312', 'Kentash403', 'Kentash405', 'Kentash509'])
+clothMaterials['Bait'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Brunei5', 'Brunei29', 'Brunei33', 'Brunei40'])
+clothMaterials['Don'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Kentash134', 'Kentash312', 'Kentash403', 'Kentash405', 'Kentash509', 'Linova2', 'Youtoo91', 'Youtoo977', 'Youtoo154'])
+clothMaterials['Hugo'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Benny'] = set(['Bellagio13', 'Bellagio14', 'Bellagio324', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Brunei5', 'Brunei29', 'Brunei33', 'Brunei40'])
+clothMaterials['Groovy'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602'])
+clothMaterials['Simon'] = set(['Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Brunei5', 'Brunei29', 'Brunei33', 'Brunei40', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Karl'] = set(['Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Brunei5', 'Brunei29', 'Brunei33', 'Brunei40', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Emma'] = set(['Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Brunei5', 'Brunei29', 'Brunei33', 'Brunei40', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['MiaKlassik'] = set(['Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['MiaModern'] = set(['Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['MiaFunkis'] = set(['Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['MiaCompact'] = set(['Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Opera'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Brunei5', 'Brunei29', 'Brunei33', 'Brunei40', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Fuuga'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Kalahari901', 'Kalahari106', 'Kalahari604', 'Kalahari201', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Kentash134', 'Kentash312', 'Kentash403', 'Kentash405', 'Kentash509', 'Youtoo91', 'Youtoo977', 'Youtoo154', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+clothMaterials['Cello'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Kentash134', 'Kentash312', 'Kentash403', 'Kentash405', 'Kentash509', 'Youtoo91', 'Youtoo977', 'Youtoo154'])
+clothMaterials['Junior'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'Kalahari901', 'Kalahari106', 'Kalahari604', 'Kalahari201', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Brunei5', 'Brunei29', 'Brunei33', 'Brunei40'])
+clothMaterials['MingChair'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Bellagio62', 'MiltonNew03', 'MiltonNew04', 'MiltonNew11', 'MiltonNew17', 'MiltonNew19' ])
+clothMaterials['Viola'] = set(['Avelina9884', 'Avelina9852', 'Avelina9516', 'Avelina9132', 'Avelina9930', 'Avelina9491', 'Avelina9220', 'Avelina9180', 'Avelina9573', 'Bellagio13', 'Bellagio14', 'Bellagio324', 'Linova100', 'Linova2', 'Linova12', 'Linova213', 'Mystic112', 'Mystic250', 'Mystic311', 'Mystic324', 'Mystic395', 'Mystic503', 'Mystic514', 'Mystic602', 'Spirit12', 'Spirit59', 'Spirit213', 'Spirit250', 'Spirit516'])
+
+
+legMaterials = {}
+legMaterials['Adamson'] = {'Black': 'C5010-0011', 'Oak': 'A0801-0129'}
+legMaterials['Newman'] = {'Black': 'A0801-0024', 'Oak': 'A0801-0135', 'Chrome': 'A0802-0001'}
+legMaterials['Naomi'] = {'Black': 'A0801-0024', 'Oak': 'A0801-0135', 'Chrome': 'A0802-0001'}
+legMaterials['Meta'] = {'Oak': {'S01-S2': 'A0803-0024', 'S01-S3': 'A0803-0025', 'S01-F1': 'A0803-0026', 'S01-2DL2CR': 'A0803-0028', 'S01-S15': 'A0803-0028'}}
+legMaterials['Mac'] = {}
+legMaterials['Abbott'] = {'Black': 'C5010-0005', 'Oak': {'default': 'A0801-0097', 'S03-F': 'C5010-0004'}}
+legMaterials['Linja'] = {'Black': 'A0802-0023', 'Oak': 'A0801-0101'}
+legMaterials['Laguuna'] = {'Oak': 'A0801-0037', 'Wenge': 'A0801-0038'}
+legMaterials['Bait'] = {'Black': 'A0802-0034'}
+legMaterials['Don'] = {}
+legMaterials['Hugo'] = {'Oak': 'A0801-0029', 'Wenge': 'A0801-0030'}
+legMaterials['Benny'] = {'Oak': 'A0801-0019', 'Wenge': 'A0801-0020', 'Whitened': 'A0801-0021'}
+legMaterials['Groovy'] = {'Chrome': 'A0802-0002'}
+legMaterials['Simon'] = {'Oak': 'A0801-0037', 'Wenge': 'A0801-0038'}
+legMaterials['Karl'] = {'Oak': 'A0801-0043', 'Wenge': 'A0801-0045'}
+legMaterials['Emma'] = {'Oak': 'A0801-0029', 'Wenge': 'A0801-0030'}
+legMaterials['MiaKlassik'] = {'Oak': 'A0801-0003', 'Wenge': 'A0801-0004'}
+legMaterials['MiaModern'] = {'Oak': 'A0801-0003', 'Wenge': 'A0801-0004'}
+legMaterials['MiaFunkis'] = {'Oak': 'A0801-0003', 'Wenge': 'A0801-0004'}
+legMaterials['MiaCompact'] = {'Oak': 'A0801-0007', 'Wenge': 'A0801-0008'}
+legMaterials['Opera'] = {'Oak': 'A0801-0057', 'Wenge': 'A0801-0058'}
+legMaterials['Fuuga'] = {'Oak': 'A0801-0097', 'Wenge': 'A0801-0099'}
+legMaterials['Cello'] = {'Black': 'A0802-0022'}
+legMaterials['Junior'] = {'Oak': 'A0801-0050', 'Wenge': 'A0801-0051'}
+legMaterials['MingChair'] = {'Oak': 'A0801-0134'}
+legMaterials['Viola'] = {'Oak': {'S63-M200': 'C5010-0052', 'S63-M180': 'C5010-0049', 'S63-M160': 'C5010-0046', 'S63-M140': 'C5010-0043', 'S63-M120': 'C5010-0040'}, 'Wenge': {'S63-M200': 'C5010-0053', 'S63-M180': 'C5010-0050', 'S63-M160': 'C5010-0047', 'S63-M140': 'C5010-0044', 'S63-M120': 'C5010-0041'}}
+
+allMaterials = set()
+for matFam in clothMaterials:
+    allMaterials |= clothMaterials[matFam]
+
+currentlyAvailableMats = set(['Linova', 'Avelina', 'Bellagio', 'Spirit', 'Kalahari', 'Brunei', 'Youtoo', 'Kentash', 'Mystic', 'Black', 'Chrome', 'Oak', 'Whitened', 'Wenge', 'MiltonNew'])
+
+# OVERRIDES
+# allMaterials = set(['Avelina9132']) # Affects only Cloth Preview renders
+# currentlyAvailableMats = set(['Avelina']) # Limit materials to mat family
+# clothMaterials['Viola'] = set(['Avelina9132']) # Affects only body
+# wildcard_override = "M200" # To render specific product. Use model nr without family nr.
+# wildcard_override_reverse = True # Reverse wildcard override and skip this model.
+# cameras = set(['front'])
+
+# Fix errors  copy from linux terminal
+# renderFix="output/Viola/S63-M200_Avelina9132_front_0000.png"
+
+# renderFix = renderFix[7:]
+# renderFix = renderFix[:-9]
+# renderFixParams = renderFix.split('/')
+# renderFixParams2 = renderFixParams[1].split('_')
+# renderFixParams3 = renderFixParams2[0].split('-')
+
+# fix_product=renderFixParams[0]
+# wildcard_override = renderFixParams3[1]
+# cameras = set([renderFixParams2[2]])
+# clothMaterials[fix_product] = set([renderFixParams2[1]])
+
+# print fix_product
+# print wildcard_override
+# print cameras
+# print clothMaterials[fix_product]
+
+# render_prod_fam(fix_product, "body")
+
+
+# all_fams = set(['Mac', 'Don', 'Opera', 'Fuuga', 'Cello', 'Junior'])
+
+# noRender = True # Enable this line to disable sending jobs to Backburner
+
+if noRender:
+    print "No jobs will be sent to Backburner"
+
+def get_prod_set():
+    # Count all layers
+    layerCount = mxp.LayerManager.GetNumLayers()
+    prod_set = set()
+    prod_fam_list = []
+    global prod_fam_count
+
+    # Get all layers
+    for x in range (0, layerCount):
+        layer = mxp.LayerManager.GetLayer(x)
+        if layer.GetName() != "0":
+            prod_fam = layer.GetName().split('_')[0]
+            prod_set.add(prod_fam)
+            prod_fam_list.append(prod_fam)
+            
+    prod_set = list(prod_set)
+    prod_set.sort()
+    set(prod_set)
+    
+    for prod_fam in prod_set:
+        prod_fam_count[prod_fam] = prod_fam_list.count(prod_fam)
+        active_model[prod_fam] = 0
+    
+    #~ print prod_fam_count
+    return prod_set
+
+def manageXrefs(fam): # Enable/Disable xrefs
+    xref_count = MaxPlus.Core.EvalMAXScript('objXRefMgr.recordCount') .Get()
+    fam = fam.lower()
+
+    for i in range(1, xref_count+1):
+        xref_name = MaxPlus.Core.EvalMAXScript("(objXRefMgr.GetRecord " + str(i) + ").srcFileName").Get()
+        xref_name = xref_name.lower()
+        
+        if fam in xref_name:
+            if fam != "AA-Cloth":
+                MaxPlus.Core.EvalMAXScript("(objXRefMgr.GetRecord " + str(i) + ").enabled = true")
+                print "XRef enabled: " + xref_name
+        else:
+            MaxPlus.Core.EvalMAXScript("(objXRefMgr.GetRecord " + str(i) + ").enabled = false")
+            #~ print "XRef disabled: " + xref_name
+
+def show_prod_fam(fam):
+    global prod_fam_count
+    global active_model
+    global active_fam
+    
+    if active_fam == fam:
+        if active_model[fam] < prod_fam_count[fam]:
+            active_model[fam] += 1
+        else:
+            active_model[fam] = 0
+    else:
+        active_fam = fam
+        manageXrefs(fam)
+    
+    layerCount = mxp.LayerManager.GetNumLayers()
+    i = 1 # Counter for selected Product Family layers
+    for x in range (0, layerCount):
+        layer = mxp.LayerManager.GetLayer(x)
+        wildcard = fam + "*"
+        if fnmatch.fnmatch(layer.GetName(), wildcard):
+            if active_model[fam] == 0:
+                mxp.Layer.Hide(layer, False)
+            else:
+                if i == active_model[fam]:
+                    mxp.Layer.Hide(layer, False)
+                else:
+                    mxp.Layer.Hide(layer, True)
+            
+            # Unhide all all objects in layer
+            allNodes=MaxPlus.Core.GetRootNode().Children
+            for node in allNodes:
+                if fam.lower() in node.GetName().lower():
+                    node.SetHidden(False)
+            i+=1
+        else:
+            if layer.GetName() != "0": # Don't hide default layer
+                mxp.Layer.Hide(layer, True)
+        
+        if fam == "AA-Cloth":
+            camera=rt.getNodeByName("clothCam")
+            rt.viewport.setcamera(camera)
+        else:
+            camera=rt.getNodeByName("side")
+            rt.viewport.setcamera(camera)
+
+        pymxs.runtime.redrawViews()
+    
+    num_layers = i-1
+    num_materials = len(clothMaterials[fam])
+    num_legs = len(legMaterials[fam])
+    total = (num_layers * num_materials + num_layers * num_legs) * 3
+    print fam + " | Models: " + str(num_layers) + " | Materials: " + str(num_materials) + " | Legs: " + str(num_legs) + " | TOTAL: " + str(total)
+    return
+
+def render_all_prod_fam(part="all"):
+    layers = get_prod_set()
+    for fam in all_fams:
+        if fam == "AA-Cloth":
+            print "Skip Cloth fam"
+        else:
+            render_prod_fam(fam, "body")
+            print fam
+
+def render_prod_fam(fam, part="all"):
+    print "Rendering " + fam
+    layerCount = mxp.LayerManager.GetNumLayers()
+    
+    if noRender != True:
+        m = rt.netrender.getmanager()
+        m.connect('manual', '2013WS')
+    
+    manageXrefs(fam)
+    
+    nr = 1
+    
+    for x in range (0, layerCount):
+        for y in range (0, layerCount):
+            hide_layer = mxp.LayerManager.GetLayer(y)
+            mxp.Layer.Hide(hide_layer, True)
+        
+        layer = mxp.LayerManager.GetLayer(x)
+        wildcard = fam + "*"
+        layer_in_fam = fnmatch.fnmatch(layer.GetName(), wildcard)
+        
+        if wildcard_override == "":
+                render_product = True
+        else:
+            model = layer.GetName().split('-')[-1]
+            if model == wildcard_override:
+                render_product = not wildcard_override_reverse
+            else:
+                render_product = wildcard_override_reverse
+        #~ print str(layer_in_fam) + " " + str(render_product)
+        
+        if layer_in_fam and render_product:
+            mxp.Layer.Hide(layer, False)
+            
+            # Switch between Body and Leg materials if parts rendered separately
+            if part == "body":
+                materials = clothMaterials[fam]
+            elif part == "legs":
+                materials = legMaterials[fam]
+            elif part == "clothPreview":
+                materials = allMaterials
+            else:
+                materials = clothMaterials[fam]
+            
+            materials = list(materials)
+            materials.sort()
+            set(materials)
+            
+            for mat in materials:
+                matFam =  re.sub(r'\d+', '', mat)
+                
+                if matFam in currentlyAvailableMats:
+                    print str(nr) + " " + layer.GetName() + " " + mat
+                    allNodes=MaxPlus.Core.GetRootNode().Children
+                    for node in allNodes:
+                        node_name = node.GetName()
+                        if fam.lower() in node_name.lower():
+                            node.SetHidden(False) # Unhide all objects on layer
+                            
+                            if "cloth" in node_name:
+                                if part != "legs":
+                                    if rt.scenematerials[mat]:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials[mat]
+                                    else:
+                                        print "--- ERROR: Material not found"
+                                else:
+                                    node.SetHidden(True) # Hide cloth objects for Legs only render
+                            elif "leg" in node_name:
+                                if part != "body":
+                                    if mat == "Black":
+                                        if "Metal" not in node_name:
+                                            if "Cap" not in node_name:
+                                                if "Paint" not in node_name:
+                                                    node.SetHidden(True)
+                                    elif mat == "Chrome":
+                                        if "Metal" not in node_name:
+                                            if "Cap" not in node_name:
+                                                node.SetHidden(True)
+                                    else:
+                                        if "Wood" not in node_name:
+                                            node.SetHidden(True)
+                                            
+                                    if "Cap" not in node_name:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials[mat] ### Might rewrite with for loop as there could be multiple nodes with the same name.
+                                    else:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials["LegCaps"]
+                                else:
+                                    node.SetHidden(True) # Hide leg objects for Cloth only render
+                            elif "zipper" in node_name:
+                                if part == "body":
+                                    rt.getNodeByName(node.Name).material = rt.scenematerials["Zipper"]
+                                else:
+                                    node.SetHidden(True) # Hide zipper objects for Legs only render
+                            elif "mattress" in node_name:
+                                if part == "body":
+                                    if "Bottom" in node_name:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials["MattressBottom"]
+                                    elif "Top" in node_name:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials["MattressTop"]
+                                    elif "Zipper" in node_name:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials["MattressZipper"]
+                                else:
+                                    node.SetHidden(True) # Hide mattress objects for Legs only render
+                            elif "floor" in node_name:
+                                if part == "body":
+                                    rt.getNodeByName(node.Name).material = rt.scenematerials["BedFloor"]
+                                else:
+                                    node.SetHidden(True) # Hide floor objects for Legs only render
+                            elif "sides" in node_name:
+                                if part == "body":
+                                    rt.getNodeByName(node.Name).material = rt.scenematerials["BedSides"]
+                                else:
+                                    node.SetHidden(True) # Hide floor objects for Legs only render
+                            elif "metal" in node_name:
+                                if part == "body":
+                                    rt.getNodeByName(node.Name).material = rt.scenematerials["Chrome"]
+                                else:
+                                    node.SetHidden(True) # Hide floor objects for Legs only render
+                            elif "system" in node_name:
+                                if part == "body":
+                                    if "Wood" in node_name:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials["Oak"]
+                                    elif "Black" in node_name:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials["Black"]
+                                    elif "Gray" in node_name:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials["Gray"]
+                                    elif "Metal" in node_name:
+                                        rt.getNodeByName(node.Name).material = rt.scenematerials["Chrome"]
+                                else:
+                                    node.SetHidden(True) # Hide floor objects for Legs only render
+                    
+                    if part == "clothPreview":
+                        renderCameras = set(["clothCam"])
+                    else:
+                        renderCameras = cameras
+                    
+                    for cam in renderCameras:
+                        camera=rt.getNodeByName(cam)
+                        rt.viewport.setcamera(camera)
+                        
+                        subfolder = ""
+                        
+                        # Put FULL renders into separate subfolder
+                        if part == "all":
+                            subfolder = "full_render\\"
+                        
+                        # Add correct product code
+                        if part == "clothPreview":
+                            prod_code = "" # Disable prod_code for cloth preview renders
+                            
+                        elif part == "legs":
+                            prod_code = layer.GetName().split('_')[1]
+                            legMat = legMaterials[fam][mat]
+                            if isinstance(legMat, dict):
+                                if prod_code in legMat:
+                                    leg_code = legMat[prod_code]
+                                else:
+                                    leg_code = legMat['default']
+                            else:
+                                leg_code = legMat
+                                
+                        else:
+                            prod_code = layer.GetName().split('_')[1]
+
+                        if "open" in layer.GetName():
+                            prod_code = prod_code + "_" + layer.GetName().split('_')[2]
+                            
+                            
+                        output_path = "Z:\\Softrend\\render\\output\\"+ fam + "\\" + subfolder
+                        
+                        if not os.path.exists(output_path):
+                            os.makedirs(output_path)
+                            print "Created folder: " + output_path
+                        
+                        if part == "clothPreview":
+                            output_path += mat + "_.png"
+                        
+                        elif part == "legs":
+                            output_path += prod_code + "_legs_" + leg_code + "_" + cam + "_.png"
+                            
+                        else:
+                            output_path += prod_code + "_" + mat + "_" + cam + "_.png"
+                            
+                        print output_path
+                        
+                        pymxs.runtime.redrawViews()
+                        
+                        if noRender != True:
+                            if m.netStatus is None:
+                                m.connect('manual', 'K2013WS')
+                            job = m.newjob()
+                            job.fromFrame = 0
+                            job.toFrame = 0
+                            job.frameOutputName = output_path
+                            job.name = layer.GetName() + " " + mat + " " + cam + " " + str(random.randrange(10000, 99999))
+                            job.submit()
+                        
+                    nr+=1
+                else:
+                    print "-- SKIPPED " + mat
+            
+    #~ show_prod_fam(fam)
+    camera=rt.getNodeByName("side")
+    rt.viewport.setcamera(camera)
+    pymxs.runtime.redrawViews()
+    return
+
+
+class PyMaxDockWidget(QtWidgets.QDockWidget):
+    def __init__(self, parent=None):
+        super(PyMaxDockWidget, self).__init__(parent)
+        self.setWindowFlags(QtCore.Qt.Tool)
+        self.setWindowTitle('Softrend Renderer Manager v1.0')
+        self.initUI()
+        self.setAttribute(QtCore.Qt.WA_DeleteOnClose)
+        
+    def initUI(self):
+        main_layout = QtWidgets.QGridLayout()
+        label = QtWidgets.QLabel("PRODUCT")
+        main_layout.addWidget(label, 0, 0)
+        label.setAlignment(QtCore.Qt.AlignCenter | QtCore.Qt.AlignBottom)
+        
+        label = QtWidgets.QLabel("ALL")
+        main_layout.addWidget(label, 0, 1)
+        label.setAlignment(QtCore.Qt.AlignCenter | QtCore.Qt.AlignBottom)
+        
+        label = QtWidgets.QLabel("Body only")
+        main_layout.addWidget(label, 0, 2)
+        label.setAlignment(QtCore.Qt.AlignCenter | QtCore.Qt.AlignBottom)
+        
+        label = QtWidgets.QLabel("Legs only")
+        main_layout.addWidget(label, 0, 3)
+        label.setAlignment(QtCore.Qt.AlignCenter | QtCore.Qt.AlignBottom)
+        
+        layers = get_prod_set()
+        
+        x=1
+        y=0
+        
+        for fam in layers:
+            button_prod = QtWidgets.QPushButton(fam)
+            button_prod.clicked.connect(partial(show_prod_fam, fam))
+            main_layout.addWidget(button_prod, x, y)
+            y+=1
+            
+            if fam == "AA-Cloth":
+                button_render = QtWidgets.QPushButton("Render")
+                button_render.clicked.connect(partial(render_prod_fam, fam, "clothPreview"))
+                main_layout.addWidget(button_render, x, y)
+            else:
+                button_render = QtWidgets.QPushButton("Render")
+                button_render.clicked.connect(partial(render_prod_fam, fam))
+                main_layout.addWidget(button_render, x, y)
+                y+=1
+                
+                button_render2 = QtWidgets.QPushButton("Body")
+                button_render2.clicked.connect(partial(render_prod_fam, fam, "body"))
+                main_layout.addWidget(button_render2, x, y)
+                y+=1
+                
+                button_render3 = QtWidgets.QPushButton("Legs")
+                button_render3.clicked.connect(partial(render_prod_fam, fam, "legs"))
+                main_layout.addWidget(button_render3, x, y)
+            y=0
+            x+=1
+        
+        button_render2 = QtWidgets.QPushButton("ALL")
+        button_render2.clicked.connect(partial(render_all_prod_fam, "body"))
+        main_layout.addWidget(button_render2, x, 2)
+
+        widget = QtWidgets.QWidget()
+        widget.setLayout(main_layout)
+        self.setWidget(widget)
+        self.resize(250, 100)
+        
+
+def main():
+    # Cast the main window HWND to a QMainWindow for docking
+    # First, get the QWidget corresponding to the Max windows HWND:
+    main_window_qwdgt = QtWidgets.QWidget.find(rt.windows.getMAXHWND())
+    # Then cast it as a QMainWindow for docking purposes:
+    main_window = shiboken2.wrapInstance(shiboken2.getCppPointer(main_window_qwdgt)[0], QtWidgets.QMainWindow)
+    w = PyMaxDockWidget(parent=main_window)
+    w.setFloating(True)
+    w.show()
+
+if __name__ == '__main__':
+    main()
