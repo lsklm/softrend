@@ -117,7 +117,7 @@ currentlyAvailableMats = set(['Linova', 'Avelina', 'Bellagio', 'Spirit', 'Kalaha
 
 # all_fams = set(['Mac', 'Don', 'Opera', 'Fuuga', 'Cello', 'Junior'])
 
-# noRender = True # Enable this line to disable sending jobs to Backburner
+noRender = True # Enable this line to disable sending jobs to Backburner
 
 if noRender:
     print("No jobs will be sent to Backburner")
@@ -188,6 +188,12 @@ def show_prod_fam(fam):
         if fnmatch.fnmatch(layer.name, wildcard):
             if active_model[fam] == 0: # Show all
                 layer.on = True
+                # Unhide all objects in layer
+                root = rt.rootScene[rt.Name('world')].object
+                for node in root.children:
+                    if str(rt.superClassOf(node)) == "GeometryClass":
+                        if fam.lower() in node.name.lower():
+                            node.isHidden = False
             else:
                 if i == active_model[fam]: # Show one model
                     layer.on = True
@@ -206,12 +212,6 @@ def show_prod_fam(fam):
             camera=rt.getNodeByName("side")
             if camera:
                 rt.viewport.setcamera(camera)
-
-    # Unhide all objects in layer
-    root = rt.rootScene[rt.Name('world')].object
-    for node in root.children:
-        if fam.lower() in node.name.lower():
-            node.isHidden = False
 
     rt.redrawViews()
     
