@@ -95,25 +95,21 @@ currentlyAvailableMats = set(['MiltonNew']) # Limit materials to mat family
 # cameras = set(['front'])
 
 # Fix errors  copy from linux terminal
-# renderFix="output/Viola/S63-M200_Avelina9132_front_0000.png"
+renderFix="MiaFunkis/S21-SB1_MiltonNew23_back"
 
-# renderFix = renderFix[7:]
-# renderFix = renderFix[:-9]
-# renderFixParams = renderFix.split('/')
-# renderFixParams2 = renderFixParams[1].split('_')
-# renderFixParams3 = renderFixParams2[0].split('-')
+renderFixParams = renderFix.split('/')
+renderFixParams2 = renderFixParams[1].split('_')
+renderFixParams3 = renderFixParams2[0].split('-')
 
-# fix_product=renderFixParams[0]
-# wildcard_override = renderFixParams3[1]
-# cameras = set([renderFixParams2[2]])
-# clothMaterials[fix_product] = set([renderFixParams2[1]])
+fix_product=renderFixParams[0]
+wildcard_override = renderFixParams3[1]
+cameras = set([renderFixParams2[2]])
+clothMaterials[fix_product] = set([renderFixParams2[1]])
 
-# print fix_product
-# print wildcard_override
-# print cameras
-# print clothMaterials[fix_product]
-
-# render_prod_fam(fix_product, "body")
+# print(fix_product)
+# print(wildcard_override)
+# print(cameras)
+# print(clothMaterials[fix_product])
 
 
 # all_fams = set(['Mac', 'Don', 'Opera', 'Fuuga', 'Cello', 'Junior'])
@@ -446,6 +442,11 @@ def render_prod_fam(fam, part="all"):
         rt.viewport.setcamera(camera)
     rt.redrawViews()
     return
+
+# If renderFix is passed, start render on launch
+if renderFix:
+    print("RENDERFIX initiated: " + renderFix)
+    render_prod_fam(fix_product, "body")
 
 
 class PyMaxDockWidget(QtWidgets.QDockWidget):
